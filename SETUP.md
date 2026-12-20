@@ -15,20 +15,23 @@
    - هذه الخطوة تلزم فقط إذا بيستخدمون صفحة الدعوات وتأكيد الحضور.
 5. **Project Settings ← API**: انسخ **Project URL** و **Publishable key** (يبدأ بـ `sb_publishable_`).
 
-## ٢) الكود (GitHub)
-1. أنشئ مستودعًا جديدًا وانسخ فيه ملفات هذا المستودع. الطريقة الأسهل: زر **Use this template** أو **Fork**.
-2. غيّر الرابط والمفتاح (من خطوة ١-٥) في ملفين:
-   - `config.js`: السطرين `url` و `key`.
-   - `api/ics.js`: السطرين `SUPABASE_URL` و `SUPABASE_KEY`.
+## ٢) الموقع (Vercel). نفس المستودع، ما يحتاج نسخه
+كل العائلات تشتغل من هذا المستودع نفسه، فأي تحديث يوصل للكل تلقائيًا.
+1. في [vercel.com](https://vercel.com) اختر **Add New ← Project**، واختر نفس المستودع `Family-tree`، وسمّ المشروع باسم العائلة (مثل `family-tree-alossi`).
+2. في **Build and Output Settings**:
+   - **Build Command**: `sh scripts/family-config.sh`
+   - **Output Directory**: `.`
+3. في **Environment Variables** أضف (من خطوة ١-٥):
+   - `FT_URL` = Project URL
+   - `FT_KEY` = Publishable key
+4. اضغط **Deploy**، وانسخ رابط الموقع الجديد.
 
-## ٣) الموقع (Vercel)
-1. في [vercel.com](https://vercel.com) اختر **Add New ← Project** واختر المستودع الجديد، ثم **Deploy**. ما تحتاج تغيّر أي إعداد.
-2. انسخ رابط الموقع الجديد (مثل `family-xxx.vercel.app`).
-3. ارجع لـ Supabase ← **Authentication ← URL Configuration**:
-   - **Site URL**: رابط الموقع.
-   - **Redirect URLs**: أضف `https://رابط-الموقع/admin.html`.
+## ٣) ربط الدخول بالموقع (Supabase)
+في Supabase حق العائلة ← **Authentication ← URL Configuration**:
+- **Site URL**: رابط الموقع.
+- **Redirect URLs**: أضف `https://رابط-الموقع/admin.html`.
 
-   بدونها رابط تأكيد الإيميل واستعادة كلمة المرور يرجّع المستخدم لمكان غلط.
+بدونها رابط تأكيد الإيميل واستعادة كلمة المرور يرجّع المستخدم لمكان غلط.
 
 ## ٤) تسليم العائلة
 أرسل للمدير رابط `https://رابط-الموقع/admin.html` وقل له:
@@ -38,6 +41,5 @@
 4. يضيف الجد الأول، ثم الأبناء والأحفاد. ويقدر يعيّن مشرفين على الفروع يساعدونه في التعبئة.
 
 ## تحديث النسخ لاحقًا
-إذا تحسّن شي في موقع «السليم» وتبيه عند العائلات الثانية:
-- **الكود**: انسخ التغيير لمستودعهم (أو Sync fork في GitHub)، وVercel ينشره تلقائيًا.
-- **قاعدة البيانات**: إذا التغيير فيه SQL، شغّله في SQL Editor حقهم.
+- **الكود**: أي دمج في `main` ينشره Vercel تلقائيًا لكل العائلات.
+- **قاعدة البيانات**: إذا التغيير فيه SQL، لازم يتشغّل في قاعدة بيانات كل عائلة.
