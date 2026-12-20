@@ -3,8 +3,9 @@
 //   /api/ics        -> all upcoming and recent events (for subscribing with webcal://)
 // Reads through the public Supabase API, so it only ever sees what a visitor could see.
 
-const SUPABASE_URL = 'https://clyhtvvddfkbmtbrkqdq.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_ZHqVlzoQzgOKTEGsU2w0AQ_jUGbe2tn';
+// Another family's site sets FT_URL / FT_KEY in its Vercel project (see SETUP.md).
+const SUPABASE_URL = process.env.FT_URL || 'https://clyhtvvddfkbmtbrkqdq.supabase.co';
+const SUPABASE_KEY = process.env.FT_KEY || 'sb_publishable_ZHqVlzoQzgOKTEGsU2w0AQ_jUGbe2tn';
 const KIND = { wedding: 'زواج', gathering: 'جمعة عائلية', meeting: 'لقاء', other: 'مناسبة' };
 
 const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
