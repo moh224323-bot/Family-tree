@@ -260,7 +260,7 @@ function vSettings(){
  const rows=[['show_women','إظهار أسماء البنات في الشجرة العامة','عند الإيقاف تظهر للمشرفين والمدير فقط'],['show_births','إظهار سنوات الميلاد والوفاة','في الموقع العام'],['show_wives','إظهار أسماء الزوجات (الأمهات) في الموقع العام','عند الإيقاف تظهر للمشرفين والمدير فقط، ولا يظهر للزوار أي شيء عن الأمهات'],['supervisors_direct_default','السماح للمشرفين الجدد بالنشر المباشر','ينطبق على المشرفين الذين تعيّنهم لاحقًا']];
  return `<div class="ph"><div><h1>الخصوصية والإعدادات</h1><p>تحكم في من يرى ماذا</p></div></div>
  <section class="card" style="max-width:760px"><div class="list">${rows.map(([k,t,h])=>`<div class="li"><div class="tx"><b>${t}</b><div class="sub">${h}</div></div><button type="button" class="sw" role="switch" aria-checked="${!!SET[k]}" aria-label="${t}" data-set="${k}"></button></div>`).join('')}</div></section>
- <section class="card" style="max-width:760px;margin-top:18px"><div class="ch"><h2>اسم العائلة</h2></div><div class="db" style="padding:18px"><div class="f"><label for="famIn">اسم العائلة كما يظهر في الموقع</label><input class="inp" id="famIn" maxlength="60" value="${esc(SET.family_name||'')}" placeholder="مثال: آل فلان"></div><div><button class="btn p" type="button" data-act="saveFam">حفظ</button></div></div></section>
+ <section class="card" style="max-width:760px;margin-top:18px"><div class="ch"><h2>اسم العائلة</h2></div><div class="db" style="padding:18px"><div class="f"><label for="famIn">اسم العائلة كما يظهر في الموقع</label><input class="inp" id="famIn" maxlength="60" value="${esc(SET.family_name||'')}" placeholder="مثال: آل فلان"></div><div class="f"><label for="nasabIn">النسب تحت اسم العائلة (اختياري)</label><input class="inp" id="nasabIn" maxlength="200" value="${esc(SET.nasab||'')}" placeholder="مثال: فلان بن فلان بن فلان"></div><div><button class="btn p" type="button" data-act="saveFam">حفظ</button></div></div></section>
  <section class="card" style="max-width:760px;margin-top:18px"><div class="ch"><h2>حسابك</h2></div><div class="db" style="padding:18px"><div class="f"><label for="meIn">اسمك كما يظهر في السجل</label><input class="inp" id="meIn" maxlength="80" value="${esc(myName())}"></div><div><button class="btn" type="button" data-act="saveMe">حفظ الاسم</button></div></div></section>`;
 }
 
@@ -1079,7 +1079,7 @@ document.addEventListener('click',async e=>{
   if(error){D.busy=false;drawAddScope();toast(/duplicate|pkey/.test(error.message||'')?'هذا الفرع مضاف له مسبقًا':errMsg(error),true);return;}
   closeDrawer();await refresh();toast('أُضيف الفرع لإشرافه');return;}
  if(a==='more'){S.limit+=25;render();return;}
- if(a==='saveFam'){const v=document.getElementById('famIn').value.trim();if(!v){toast('اكتب اسم العائلة',true);return;}await saveSettings({family_name:v},'تم حفظ اسم العائلة');return;}
+ if(a==='saveFam'){const v=document.getElementById('famIn').value.trim();if(!v){toast('اكتب اسم العائلة',true);return;}await saveSettings({family_name:v,nasab:document.getElementById('nasabIn').value.trim()},'تم حفظ اسم العائلة والنسب');return;}
  if(a==='saveMe'){const v=document.getElementById('meIn').value.trim();if(!v){toast('اكتب اسمك',true);return;}
   const {error}=await SB.from('staff').update({display_name:v}).eq('id',ME.id);if(error){toast(errMsg(error),true);return;}ME.display_name=v;setMe();toast('تم حفظ اسمك');render();return;}
  if(a==='rmPhoto'){const keep=collect();if(D.pprev)URL.revokeObjectURL(D.pprev);D.pf=null;D.pprev=null;D.premove=!!(D.edit&&by[D.edit].photo);drawHTML();restore(keep);return;}
