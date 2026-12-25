@@ -1,4 +1,6 @@
 // Shared runtime for شجرتنا public pages: Supabase client, site status, header, maintenance screen.
+// A tree-only family site (FT_ONLY=tree) has no events, memories or tournaments pages: send visitors to the tree.
+if((window.FT_CONFIG||{}).only==='tree' && /\/(events|memories|tournaments)\.html$/.test(location.pathname)) location.replace('index.html');
 (function(){
   const asVisitor = new URLSearchParams(location.search).get('as') === 'visitor';
   const SB = window.supabase.createClient(window.FT_CONFIG.url, window.FT_CONFIG.key,

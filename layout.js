@@ -44,6 +44,7 @@
   }
 
   function init(){
+    if((window.FT_CONFIG||{}).only==='tree') document.querySelectorAll('a[href^="events.html"],a[href^="memories.html"],a[href^="tournaments.html"]').forEach(a => (a.closest('li') || a).remove());
     document.querySelectorAll('.ayah').forEach(banner);
 
     const now = new Date();

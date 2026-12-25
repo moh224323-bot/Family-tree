@@ -127,13 +127,27 @@ P.forEach(x=>{const ids=x.kids.slice().sort((a,b)=>a-b);const slots=[],known=[];
  SUPS=(sf.data||[]).filter(s=>s.role==='supervisor');
  SUPS.forEach(s=>{s.scopes=(scp.data||[]).filter(x=>x.staff_id===s.id).map(x=>x.root_id);});
 }
+// Excel opens a UTF-8 CSV with a BOM correctly, Arabic included.
+function exportPeople(){
+ const momName=id=>{const m=MAR.find(x=>x.id===id);return m?(m.wife_name||(by[m.wife_person_id]||{}).n||''):'';};
+ const head=['الرقم','الاسم','الاسم الكامل','رقم الأب','اسم الأب','الجنس','سنة الميلاد','سنة الوفاة','الحالة','الأم','الجوال','المهنة','الظهور','ملاحظات','السيرة'];
+ const rows=P.slice().sort((a,b)=>a.id-b.id).map(x=>[x.id,x.n,x.p&&by[x.p]?x.n+(x.g==='f'?' بنت ':' بن ')+joinN(anc(x.p)):x.n,x.p||'',x.p&&by[x.p]?by[x.p].n:'',x.g==='f'?'أنثى':'ذكر',x.b||'',x.d||'',x.dead?'متوفى':'حي',x.mom?momName(x.mom):'',x.ph,x.occ,x.vis==='staff'?'للمشرفين فقط':'عام',x.nt,x.bio]);
+ const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+ const csv='\ufeff'+[head,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download='family-tree-'+new Date().toISOString().slice(0,10)+'.csv'; // Latin name: some browsers drop Arabic download names
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ toast('تم تصدير '+rows.length+' فردًا');
+}
 async function refresh(){try{await loadAll();}catch(e){toast(errMsg(e),true);}render();}
 
 /* ================= nav ================= */
 const visibleReqs=()=>REQS.filter(r=>{const t=r.father_id||r.target_id;return by[t]&&inScope(t);});
+// A family site set to tree only (FT_ONLY=tree in its Vercel settings) hides these sections.
+const OFF_VIEWS=(window.FT_CONFIG||{}).only==='tree'?['events','photos','invites','tours']:[];
 function renderNav(){
  const admin=isAdmin();
- const items=[['overview','home','نظرة عامة'],['members','users','الأفراد'],['requests','inbox','الطلبات',visibleReqs().length],['events','cal','الفعاليات',EVS.filter(e=>evEnd(e)>=new Date()).length,'g'],['photos','img','الصور'],...(admin?[['invites','star','الدعوات',RESP.filter(r=>r.data_state==='pending').length],['tours','trophy','البطولات',TOURS.filter(t=>!t.archived&&t.status==='open').length,'g'],['site','globe','الموقع والنشر',SET.online===false?'متوقف':0],['sups','shield','المشرفون',SUPS.length,'g']]:[]),['log','clock','سجل التعديلات'],...(admin?[['settings','gear','الخصوصية والإعدادات']]:[])];
+ const items=[['overview','home','نظرة عامة'],['members','users','الأفراد'],['requests','inbox','الطلبات',visibleReqs().length],['events','cal','الفعاليات',EVS.filter(e=>evEnd(e)>=new Date()).length,'g'],['photos','img','الصور'],...(admin?[['invites','star','الدعوات',RESP.filter(r=>r.data_state==='pending').length],['tours','trophy','البطولات',TOURS.filter(t=>!t.archived&&t.status==='open').length,'g'],['site','globe','الموقع والنشر',SET.online===false?'متوقف':0],['sups','shield','المشرفون',SUPS.length,'g']]:[]),['log','clock','سجل التعديلات'],...(admin?[['settings','gear','الخصوصية والإعدادات']]:[])].filter(x=>!OFF_VIEWS.includes(x[0]));
  const s=curSup();
  document.getElementById('side').innerHTML=items.map(([k,i,t,c,cl])=>`<button type="button" class="nav ${S.view===k?'on':''}" data-view="${k}">${ic(i)}<span>${t}</span>${c?`<span class="c ${cl||''}">${c}</span>`:''}</button>`).join('')+
  `<div class="sidefoot">${s?`<b>صلاحياتك</b>مشرف على ${esc(scopeNames(s))} (${scopeTotal(s)} فردًا). ${can('direct')?'إضافاتك تُنشر مباشرة.':'إضافاتك تُراجع من المدير قبل النشر.'}`:`<b>المدير العام</b>صلاحيات كاملة على ${P.length} فردًا${B.length?' و'+B.length+' فروع':''}.`}</div>`;
@@ -193,7 +207,7 @@ function vMembers(){
  const list=filtered(); const shown=list.slice(0,S.limit); const s=curSup();
  const maxG=Math.max(1,...P.map(x=>gen(x.id)));
  return `<div class="ph"><div><h1>الأفراد</h1><p>${s?'أفراد '+esc(scopeNames(s)):'كل أفراد العائلة'} · ${list.length} نتيجة</p></div>
-  <div class="sp">${can('add')?`<button class="btn p" type="button" data-act="add">${ic('plus')}إضافة فرد</button>`:''}</div></div>
+  <div class="sp">${isAdmin()?`<button class="btn" type="button" data-act="exportXls">${ic('dl')}تصدير Excel</button>`:''}${can('add')?`<button class="btn p" type="button" data-act="add">${ic('plus')}إضافة فرد</button>`:''}</div></div>
   ${scopeBar()}
   <section class="card">
    <div class="tools">
@@ -267,6 +281,7 @@ function vSettings(){
 function render(){
  if(!ME)return;
  if(!isAdmin()&&['sups','settings','site','invites','tours'].includes(S.view))S.view='overview';
+ if(OFF_VIEWS.includes(S.view))S.view='overview';
  renderNav();
  const v={tours:vTours,invites:vInvites,site:vSite,events:vEvents,photos:vPhotos,overview:vOverview,members:vMembers,requests:vRequests,sups:vSups,log:vLog,settings:vSettings}[S.view]||vOverview;
  main.innerHTML=v();
@@ -1079,6 +1094,7 @@ document.addEventListener('click',async e=>{
   if(error){D.busy=false;drawAddScope();toast(/duplicate|pkey/.test(error.message||'')?'هذا الفرع مضاف له مسبقًا':errMsg(error),true);return;}
   closeDrawer();await refresh();toast('أُضيف الفرع لإشرافه');return;}
  if(a==='more'){S.limit+=25;render();return;}
+ if(a==='exportXls'){exportPeople();return;}
  if(a==='saveFam'){const v=document.getElementById('famIn').value.trim();if(!v){toast('اكتب اسم العائلة',true);return;}await saveSettings({family_name:v,nasab:document.getElementById('nasabIn').value.trim()},'تم حفظ اسم العائلة والنسب');return;}
  if(a==='saveMe'){const v=document.getElementById('meIn').value.trim();if(!v){toast('اكتب اسمك',true);return;}
   const {error}=await SB.from('staff').update({display_name:v}).eq('id',ME.id);if(error){toast(errMsg(error),true);return;}ME.display_name=v;setMe();toast('تم حفظ اسمك');render();return;}
